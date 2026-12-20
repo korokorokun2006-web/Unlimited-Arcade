@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNLIMITED ARCADE | Next-Gen HTML5 Game Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            arcade: {
+              bg: '#0b0e1e',
+              surface: '#131833',
+              card: '#181f42',
+              cyan: '#00f5ff',
+              magenta: '#ff00e5',
+              gold: '#ffd700',
+            }
+          },
+          boxShadow: {
+            'neon-cyan': '0 0 18px rgba(0, 245, 255, 0.35)',
+            'neon-magenta': '0 0 18px rgba(255, 0, 229, 0.35)',
+            'neon-gold': '0 0 18px rgba(255, 215, 0, 0.35)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0b0e1e;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(0, 245, 255, 0.08) 0%, transparent 35%),
+        radial-gradient(circle at 85% 20%, rgba(255, 0, 229, 0.08) 0%, transparent 35%),
+        radial-gradient(circle at 50% 90%, rgba(255, 215, 0, 0.05) 0%, transparent 40%);
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0e1e;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a3363;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00f5ff;
+    }
+
+    .game-card {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-4px) scale(1.015);
+    }
+
+    .ad-slot {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(24, 31, 66, 0.7),
+        rgba(24, 31, 66, 0.7) 10px,
+        rgba(19, 24, 51, 0.9) 10px,
+        rgba(19, 24, 51, 0.9) 20px
+      );
+    }
+
+    #player-wrapper:fullscreen {
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0;
+    }
+    #player-wrapper:fullscreen iframe {
+      height: 100vh !important;
+      border-radius: 0;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(3deg); }
+    }
+    .float-emoji {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-arcade-cyan selection:text-black">
+
+  <!-- ================= HEADER ================= -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-[#0b0e1e]/85 border-b border-white/10">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Logo -->
+      <button onclick="resetHome()" class="flex items-center gap-2.5 group shrink-0 text-left focus:outline-none">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-arcade-cyan via-blue-600 to-arcade-magenta p-[2px] shadow-neon-cyan group-hover:scale-105 transition">
+          <div class="w-full h-full bg-[#0b0e1e] rounded-[10px] flex items-center justify-center">
+            <span class="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-arcade-cyan to-arcade-magenta">U</span>
+          </div>
+        </div>
+        <div class="hidden sm:block leading-tight">
+          <div class="font-black text-lg tracking-wider text-white">
+            UNLIMITED <span class="text-arcade-cyan">ARCADE</span>
+          </div>
+          <div class="text-[10px] tracking-[0.22em] text-arcade-gold font-semibold uppercase" data-i18n="tagline">
+            PLAY INSTANTLY • NO LIMITS
+          </div>
+        </div>
+      </button>
+
+      <!-- Search Bar -->
+      <div class="flex-1 max-w-md relative">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/>
+        </svg>
+        <input
+          id="search-input"
+          type="text"
+          data-i18n-placeholder="searchPlaceholder"
+          placeholder="Search games..."
+          class="w-full bg-[#131833] text-sm text-white placeholder-slate-400 rounded-full pl-10 pr-9 py-2 border border-white/10 focus:border-arcade-cyan focus:outline-none focus:ring-2 focus:ring-arcade-cyan/30 transition"
+        />
+        <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-sm">
+          ✕
+        </button>
+      </div>
+
+      <!-- Favorites & Language Selector (EN / JA / KO / ZH) -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          onclick="setCategory('Favorites')"
+          class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#131833] border border-white/10 hover:border-arcade-magenta text-xs font-semibold transition"
+        >
+          <span class="text-arcade-magenta">❤</span>
+          <span data-i18n="favBtn">Favorites</span>
+          <span id="fav-count-badge" class="bg-arcade-magenta/20 text-arcade-magenta px-1.5 py-0.5 rounded-full text-[10px]">0</span>
+        </button>
+
+        <select
+          id="lang-select"
+          aria-label="Language"
+          onchange="setLanguage(this.value)"
+          class="px-3 py-1.5 rounded-full bg-gradient-to-r from-[#181f42] to-[#232b59] border border-arcade-cyan/40 hover:border-arcade-cyan text-xs font-bold text-arcade-cyan focus:outline-none focus:ring-2 focus:ring-arcade-cyan/40 cursor-pointer transition"
+        >
+          <option value="en" class="bg-[#131833] text-white">🌐 EN</option>
+          <option value="ja" class="bg-[#131833] text-white">🇯🇵 日本語</option>
+          <option value="ko" class="bg-[#131833] text-white">🇰🇷 한국어</option>
+          <option value="zh" class="bg-[#131833] text-white">🇨🇳 中文</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN ================= -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- Ad Slot 1: Top / Above Player Banner -->
+    <div class="w-full flex justify-center">
+      <div class="ad-slot w-full max-w-[970px] min-h-[70px] sm:min-h-[90px] rounded-xl border border-dashed border-white/20 flex flex-col items-center justify-center text-center px-4 py-2">
+        <!-- ここに広告タグを貼る -->
+        <span class="text-[10px] tracking-[0.2em] text-slate-400 uppercase font-semibold">ADVERTISEMENT • 728x90 / 970x90</span>
+        <span class="text-xs text-slate-500 mt-0.5" data-i18n="adSlotTop">Sponsor ad space (paste your ad tag at the comment in code)</span>
+      </div>
+    </div>
+
+    <!-- Theater-Mode Game Player -->
+    <section id="player-section" class="hidden space-y-4">
+      <div id="player-layout" class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+        <div id="player-main-col" class="xl:col-span-9 bg-[#131833] rounded-2xl border border-arcade-cyan/30 shadow-neon-cyan overflow-hidden">
+          <div id="player-wrapper" class="relative w-full bg-black">
+            <iframe
+              id="game-iframe"
+              src="about:blank"
+              class="w-full h-[62vh] min-h-[420px] max-h-[720px] border-0 block"
+              allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; clipboard-write"
+              allowfullscreen
+              loading="lazy"
+            ></iframe>
+            <div id="demo-overlay" class="hidden absolute inset-0 bg-[#0b0e1e]/95 flex flex-col items-center justify-center p-6 text-center z-10">
+              <div id="demo-emoji" class="text-6xl mb-4 float-emoji">🎮</div>
+              <h3 id="demo-title" class="text-2xl font-black text-white mb-2">Demo Game</h3>
+              <p class="text-sm text-slate-300 max-w-md mb-5" data-i18n="demoDesc">
+                This is a demo slot for affiliate games (e.g. GameMonetize). Replace the url in GAMES_DATA inside index.html to make it playable here.
+              </p>
+              <button onclick="closePlayer()" class="px-5 py-2.5 rounded-full bg-arcade-cyan text-black font-bold text-sm hover:brightness-110 transition" data-i18n="backToArcade">
+                Back to Arcade
+              </button>
+            </div>
+          </div>
+
+          <div class="px-4 sm:px-5 py-3.5 bg-[#10142b] border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span id="player-badge" class="hidden px-2 py-0.5 rounded-md text-[10px] font-black tracking-wider uppercase bg-arcade-gold text-black">
+                ORIGINAL
+              </span>
+              <div class="min-w-0">
+                <h2 id="player-title" class="text-base sm:text-lg font-extrabold text-white truncate">Game Title</h2>
+                <p id="player-category" class="text-xs text-arcade-cyan font-medium">Category</p>
+              </div>
+            </div>
+
+            <div class="flex items-center flex-wrap gap-2">
+              <button id="player-fav-btn" onclick="toggleCurrentFavorite()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181f42] hover:bg-[#232b59] border border-white/10 text-xs font-semibold transition">
+                <span id="player-fav-icon">🤍</span>
+                <span data-i18n="favorite">Favorite</span>
+              </button>
+              <button onclick="shareOnX()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181f42] hover:bg-black border border-white/10 text-xs font-semibold text-white transition">
+                <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                <span data-i18n="shareX">Share</span>
+              </button>
+              <button onclick="toggleTheaterMode()" class="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181f42] hover:bg-[#232b59] border border-white/10 text-xs font-semibold text-arcade-cyan transition">
+                <span>⬌</span>
+                <span id="theater-label" data-i18n="theaterOn">Theater</span>
+              </button>
+              <button onclick="toggleFullscreen()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-arcade-cyan text-black hover:brightness-110 text-xs font-bold transition">
+                <span>⛶</span>
+                <span data-i18n="fullscreen">Fullscreen</span>
+              </button>
+              <button onclick="closePlayer()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 border border-rose-500/30 text-xs font-bold transition">
+                ✕ <span class="hidden sm:inline" data-i18n="close">Close</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="px-5 py-3 bg-[#0d1124] text-xs sm:text-sm text-slate-300 border-t border-white/5 flex items-center justify-between gap-4">
+            <p id="player-description" class="leading-relaxed"></p>
+            <a id="player-open-new" href="#" target="_blank" rel="noopener noreferrer" class="shrink-0 text-xs text-arcade-cyan hover:underline font-semibold" data-i18n="openNewTab">
+              Open in New Tab ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- Ad Slot 2: Player Sidebar -->
+        <aside id="player-sidebar" class="xl:col-span-3 w-full space-y-4">
+          <div class="ad-slot w-full min-h-[250px] xl:min-h-[420px] rounded-2xl border border-dashed border-white/20 flex flex-col items-center justify-center text-center p-4">
+            <!-- ここに広告タグを貼る -->
+            <span class="text-[10px] tracking-[0.2em] text-slate-400 uppercase font-semibold">ADVERTISEMENT • 300x250 / 300x600</span>
+            <span class="text-xs text-slate-500 mt-1" data-i18n="adSlotSide">Sidebar ad space<br/>(Rectangle &amp; Skyscraper supported)</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Category Bar -->
+    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div id="category-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      <div class="text-xs text-slate-400 shrink-0 font-medium">
+        <span id="game-count">0</span> <span data-i18n="gamesFound">games</span>
+      </div>
+    </section>
+
+    <!-- Bento Grid -->
+    <section>
+      <div id="games-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 auto-rows-[160px] sm:auto-rows-[175px] grid-flow-dense"></div>
+
+      <div id="empty-state" class="hidden py-20 text-center space-y-3">
+        <div class="text-5xl">🕹️</div>
+        <h3 class="text-lg font-bold text-white" data-i18n="noGamesTitle">No games found</h3>
+        <p class="text-sm text-slate-400" data-i18n="noGamesDesc">Try a different search keyword or category.</p>
+        <button onclick="resetHome()" class="mt-2 px-5 py-2 rounded-full bg-arcade-cyan text-black font-bold text-sm hover:brightness-110 transition" data-i18n="showAll">
+          Show All Games
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="mt-12 border-t border-white/10 bg-[#080a16]">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-black text-white tracking-wider">UNLIMITED <span class="text-arcade-cyan">ARCADE</span></span>
+        <span>•</span>
+        <span>© 2026</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="resetHome()" class="hover:text-arcade-cyan transition" data-i18n="home">Home</button>
+        <button onclick="setCategory('Originals')" class="hover:text-arcade-gold transition" data-i18n="originals">Originals</button>
+        <button onclick="setCategory('Favorites')" class="hover:text-arcade-magenta transition" data-i18n="favBtn">Favorites</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /* =====================================================================
+     *  GAMES_DATA: Add or replace games here.
+     *  description supports: en, ja, ko, zh
+     * ===================================================================== */
+    const GAMES_DATA = [
+      {
+        id: 'mega-brainrot-tower-3d',
+        title: 'MEGA BRAINROT TOWER 3D',
+        url: 'https://mega-brainrot-tower.pages.dev/',
+        category: '3D & Merge',
+        isOriginal: true,
+        featured: true,
+        isDemo: false,
+        emoji: '🗼',
+        gradient: 'linear-gradient(135deg, #00c6ff 0%, #7b2ff7 52%, #ff00e5 100%)',
+        accent: 'gold',
+        description: {
+          en: 'Hyper-addictive 3D tower stacking & merge game! Stack blocks and reach the sky.',
+          ja: '超中毒性の3Dタワー積み上げ＆マージゲーム！ブロックを重ねて限界高度を目指そう。',
+          ko: '중독성 강한 3D 타워 쌓기 & 머지 게임! 블록을 쌓아 한계 높이에 도전하세요.',
+          zh: '超上瘾的3D叠塔与合成游戏！叠高方块，冲刺天际。'
+        }
+      },
+      {
+        id: 'abyssal-bloom',
+        title: 'ABYSSAL BLOOM',
+        url: 'https://abbisalbloom.pages.dev/',
+        category: '3D & Merge',
+        isOriginal: true,
+        featured: true,
+        isDemo: false,
+        emoji: '🪼',
+        gradient: 'linear-gradient(135deg, #041d3d 0%, #008b8b 50%, #00f5ff 100%)',
+        accent: 'cyan',
+        description: {
+          en: 'Cultivate glowing life in a breathtaking deep-sea world and evolve your abyssal ecosystem.',
+          ja: '深海の幻想的な世界で生命を芽吹かせ、美しい生態系を進化させる3Dマージ体験。',
+          ko: '환상적인 심해에서 빛나는 생명을 피워내고 생태계를 진화시키는 3D 머지 경험.',
+          zh: '在梦幻的深海世界中孕育发光生命，进化你的深渊生态系统。'
+        }
+      },
+      {
+        id: 'shard-breaker',
+        title: 'SHARD BREAKER',
+        url: 'https://shard-breaker.pages.dev/',
+        category: 'Action',
+        isOriginal: true,
+        featured: false,
+        isDemo: false,
+        emoji: '💠',
+        gradient: 'linear-gradient(135deg, #00f5ff 0%, #0072ff 55%, #6a11cb 100%)',
+        accent: 'cyan',
+        description: {
+          en: 'Shatter crystalline barriers with precision combos in fast-paced arcade action.',
+          ja: '精密なコンボでクリスタル障壁を粉砕するハイスピード・アーケードアクション。',
+          ko: '정밀한 콤보로 크리스털 장벽을 파괴하는 하이퍼 아케이드 액션.',
+          zh: '以精准连击击碎晶体屏障的高速街机动作游戏。'
+        }
+      },
+      {
+        id: 'gravity-flip-300',
+        title: 'GRAVITY FLIP 300',
+        url: 'https://gravity-flip-300.pages.dev/',
+        category: 'Racing',
+        isOriginal: true,
+        featured: false,
+        isDemo: false,
+        emoji: '🌀',
+        gradient: 'linear-gradient(135deg, #ff00e5 0%, #7928ca 55%, #00f5ff 100%)',
+        accent: 'magenta',
+        description: {
+          en: 'Flip gravity at 300 km/h and conquer inverted tracks without losing momentum.',
+          ja: '時速300kmで重力を反転させ、反転コースを駆け抜けるハイスピードラン＆レース。',
+          ko: '시속 300km로 중력을 반전시키며 트랙을 질주하는 스피드 액션.',
+          zh: '以300km/h翻转重力，在反转赛道上极速狂飙。'
+        }
+      },
+      {
+        id: 'lock-pick-push',
+        title: 'LOCK PICK PUSH',
+        url: 'https://lock-pick-push.pages.dev/',
+        category: '3D & Merge',
+        isOriginal: true,
+        featured: false,
+        isDemo: false,
+        emoji: '🔓',
+        gradient: 'linear-gradient(135deg, #f7971e 0%, #ffd200 55%, #ff512f 100%)',
+        accent: 'gold',
+        description: {
+          en: 'Time your thrusts, align tumblers, and pop vaults open in crisp tactile puzzles.',
+          ja: 'タイミングよく押し込んでタンブラーを揃え、金庫を解除する爽快パズル。',
+          ko: '타이밍에 맞춰 밀어 넣고 핀을 정렬해 자물쇠를 여는 퍼즐 액션.',
+          zh: '把握时机推进锁芯、对齐弹子，畅快解锁金库的益智挑战。'
+        }
+      },
+      {
+        id: 'tethernova',
+        title: 'TETHERNOVA',
+        url: 'https://tethernova.pages.dev/',
+        category: 'Action',
+        isOriginal: true,
+        featured: false,
+        isDemo: false,
+        emoji: '☄️',
+        gradient: 'linear-gradient(135deg, #ff0844 0%, #7b2ff7 55%, #ffd700 100%)',
+        accent: 'gold',
+        description: {
+          en: 'Swing on orbital tethers and unleash nova bursts across deep-space arenas.',
+          ja: '軌道テザーで振り子アクションを決め、ノヴァバーストで宇宙アリーナを制覇。',
+          ko: '궤도 테더로 스윙하며 노바 버스트로 우주 아레나를 지배하세요.',
+          zh: '借助轨道牵引荡跃，在深空竞技场释放超新星爆发。'
+        }
+      },
+      {
+        id: 'demo-neon-drift',
+        title: 'Neon Drift X',
+        url: '',
+        category: 'Racing',
+        isOriginal: false,
+        featured: false,
+        isDemo: true,
+        emoji: '🏎️',
+        gradient: 'linear-gradient(135deg, #ff0844 0%, #ffb199 100%)',
+        accent: 'magenta',
+        description: {
+          en: 'High-speed cyber highway drifting racer. (Demo Slot)',
+          ja: 'ネオン輝くサイバーハイウェイをドリフトで駆け抜けるハイスピードレース。（デモ枠）',
+          ko: '네온 사이버 고속도로를 질주하는 드리프트 레이싱. (데모 슬롯)',
+          zh: '在霓虹赛博公路上漂移狂飙的高速赛车。（演示位）'
+        }
+      },
+      {
+        id: 'demo-cyber-slice',
+        title: 'Cyber Slice',
+        url: '',
+        category: 'Action',
+        isOriginal: false,
+        featured: false,
+        isDemo: true,
+        emoji: '⚔️',
+        gradient: 'linear-gradient(135deg, #1d2671 0%, #c33764 100%)',
+        accent: 'magenta',
+        description: {
+          en: 'Fast-paced neon katana slicing action game. (Demo Slot)',
+          ja: 'リズムに合わせて障害物を斬り伏せる爽快スラッシュアクション。（デモ枠）',
+          ko: '빠른 템포의 네온 카타나 슬래시 액션 게임. (데모 슬롯)',
+          zh: '节奏明快的霓虹武士刀斩击动作游戏。（演示位）'
+        }
+      },
+      {
+        id: 'demo-cube-merge',
+        title: 'Cube Merge 2048',
+        url: '',
+        category: '3D & Merge',
+        isOriginal: false,
+        featured: false,
+        isDemo: true,
+        emoji: '🎲',
+        gradient: 'linear-gradient(135deg, #f7971e 0%, #ffd200 100%)',
+        accent: 'gold',
+        description: {
+          en: 'Physics-based 3D cube merging puzzle. (Demo Slot)',
+          ja: '物理演算で跳ねる3Dキューブを合体させてハイスコアを狙うパズル。（デモ枠）',
+          ko: '물리 기반 3D 큐브 합치기 퍼즐. (데모 슬롯)',
+          zh: '基于物理引擎的3D方块合成益智游戏。（演示位）'
+        }
+      },
+      {
+        id: 'demo-star-striker',
+        title: 'Star Striker',
+        url: '',
+        category: 'Action',
+        isOriginal: false,
+        featured: false,
+        isDemo: true,
+        emoji: '🚀',
+        gradient: 'linear-gradient(135deg, #0f2027 0%, #2c5364 100%)',
+        accent: 'cyan',
+        description: {
+          en: 'Retro-style bullet-hell space shooter. (Demo Slot)',
+          ja: '宇宙の弾幕を潜り抜けて敵艦隊を撃破するレトロ風シューター。（デモ枠）',
+          ko: '레트로 스타일 탄막 우주 슈팅 게임. (데모 슬롯)',
+          zh: '复古弹幕太空射击游戏。（演示位）'
+        }
+      },
+      {
+        id: 'demo-turbo-kart',
+        title: 'Turbo Kart City',
+        url: '',
+        category: 'Racing',
+        isOriginal: false,
+        featured: false,
+        isDemo: true,
+        emoji: '🏁',
+        gradient: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
+        accent: 'cyan',
+        description: {
+          en: 'Casual boost-and-jump city kart racer. (Demo Slot)',
+          ja: '街中をブースト＆ジャンプで爆走するカジュアルカートレース。（デモ枠）',
+          ko: '부스트와 점프로 도시를 달리는 캐주얼 카트 레이서. (데모 슬롯)',
+          zh: '加速跳跃畅游城市的休闲卡丁车赛。（演示位）'
+        }
+      },
+      {
+        id: 'demo-plasma-arena',
+        title: 'Plasma Arena',
+        url: '',
+        category: 'Action',
+        isOriginal: false,
+        featured: false,
+        isDemo: true,
+        emoji: '⚡',
+        gradient: 'linear-gradient(135deg, #654ea3 0%, #eaafc8 100%)',
+        accent: 'magenta',
+        description: {
+          en: 'Survive endless waves in a glowing plasma arena. (Demo Slot)',
+          ja: 'アリーナ内で次々襲い来るエネミーを倒すサバイバルバトル。（デモ枠）',
+          ko: '빛나는 플라즈마 아레나에서 끝없는 웨이브를 버텨라. (데모 슬롯)',
+          zh: '在发光等离子竞技场中抵御无尽波次。（演示位）'
+        }
+      },
+      {
+        id: 'demo-gem-alchemy',
+        title: 'Gem Alchemy 3D',
+        url: '',
+        category: '3D & Merge',
+        isOriginal: false,
+        featured: false,
+        isDemo: true,
+        emoji: '💎',
+        gradient: 'linear-gradient(135deg, #4776e6 0%, #8e54e9 100%)',
+        accent: 'cyan',
+        description: {
+          en: 'Merge glittering gems to craft legendary crystals. (Demo Slot)',
+          ja: '同じ宝石を掛け合わせて伝説のクリスタルを生み出すマージゲーム。（デモ枠）',
+          ko: '보석을 합쳐 전설의 크리스털을 만드는 머지 게임. (데모 슬롯)',
+          zh: '合成璀璨宝石，打造传说水晶。（演示位）'
+        }
+      },
+      {
+        id: 'demo-sky-moto',
+        title: 'Sky Moto Stunt',
+        url: '',
+        category: 'Racing',
+        isOriginal: false,
+        featured: false,
+        isDemo: true,
+        emoji: '🏍️',
+        gradient: 'linear-gradient(135deg, #fc466b 0%, #3f5efb 100%)',
+        accent: 'gold',
+        description: {
+          en: 'Perform wild flips across floating sky tracks. (Demo Slot)',
+          ja: '空中コースで大ジャンプとバックフリップを決めるバイクスタント。（デモ枠）',
+          ko: '공중 트랙에서 화려한 플립 스턴트를 선보이세요. (데모 슬롯)',
+          zh: '在空中赛道上演高难度空翻特技。（演示位）'
+        }
+      }
+    ];
+
+    /* ================= i18n (EN default + JA / KO / ZH) ================= */
+    const I18N = {
+      en: {
+        tagline: 'PLAY INSTANTLY • NO LIMITS',
+        searchPlaceholder: 'Search games...',
+        favBtn: 'Favorites',
+        favorite: 'Favorite',
+        favorited: 'Saved',
+        shareX: 'Share',
+        theaterOn: 'Theater',
+        theaterOff: 'Default',
+        fullscreen: 'Fullscreen',
+        close: 'Close',
+        openNewTab: 'Open in New Tab ↗',
+        adSlotTop: 'Sponsor ad space (paste your ad tag at the comment in code)',
+        adSlotSide: 'Sidebar ad space (Rectangle & Skyscraper supported)',
+        gamesFound: 'games',
+        noGamesTitle: 'No games found',
+        noGamesDesc: 'Try a different search keyword or category.',
+        showAll: 'Show All Games',
+        backToArcade: 'Back to Arcade',
+        demoDesc: 'This is a demo slot for affiliate games (e.g. GameMonetize). Replace the url in GAMES_DATA inside index.html to make it playable here.',
+        home: 'Home',
+        originals: 'Originals',
+        playNow: 'PLAY NOW',
+        catAll: 'All',
+        catOriginals: 'Originals',
+        cat3DMerge: '3D & Merge',
+        catAction: 'Action',
+        catRacing: 'Racing',
+        catFavorites: 'Favorites'
+      },
+      ja: {
+        tagline: 'すぐ遊べる・制限なし',
+        searchPlaceholder: 'ゲームを検索...',
+        favBtn: 'お気に入り',
+        favorite: 'お気に入り',
+        favorited: '保存済み',
+        shareX: 'シェア',
+        theaterOn: 'シアター',
+        theaterOff: '通常表示',
+        fullscreen: '全画面',
+        close: '閉じる',
+        openNewTab: '別タブで開く ↗',
+        adSlotTop: 'スポンサー広告スペース（コード内のコメント箇所に広告タグを配置）',
+        adSlotSide: 'サイド広告スペース（レクタングル・スカイスクレイパー対応）',
+        gamesFound: '本のゲーム',
+        noGamesTitle: 'ゲームが見つかりませんでした',
+        noGamesDesc: '検索キーワードやカテゴリを変更してお試しください。',
+        showAll: 'すべてのゲームを表示',
+        backToArcade: 'アーケード一覧へ戻る',
+        demoDesc: 'これは提携ゲーム（GameMonetize等）を差し込むためのデモ枠です。index.html 内の GAMES_DATA 配列で url を実際のゲームURLに変更すると、ここでそのまま遊べます。',
+        home: 'ホーム',
+        originals: 'オリジナル',
+        playNow: '今すぐプレイ',
+        catAll: 'すべて',
+        catOriginals: 'オリジナル',
+        cat3DMerge: '3D＆マージ',
+        catAction: 'アクション',
+        catRacing: 'レーシング',
+        catFavorites: 'お気に入り'
+      },
+      ko: {
+        tagline: '즉시 플레이 • 무제한',
+        searchPlaceholder: '게임 검색...',
+        favBtn: '즐겨찾기',
+        favorite: '즐겨찾기',
+        favorited: '저장됨',
+        shareX: '공유',
+        theaterOn: '시어터',
+        theaterOff: '기본 화면',
+        fullscreen: '전체화면',
+        close: '닫기',
+        openNewTab: '새 탭에서 열기 ↗',
+        adSlotTop: '스폰서 광고 영역 (코드 주석 위치에 광고 태그를 삽입하세요)',
+        adSlotSide: '사이드바 광고 영역 (직사각형·스카이스크래퍼 지원)',
+        gamesFound: '개 게임',
+        noGamesTitle: '게임을 찾을 수 없습니다',
+        noGamesDesc: '다른 검색어나 카테고리를 시도해 보세요.',
+        showAll: '모든 게임 보기',
+        backToArcade: '아케이드로 돌아가기',
+        demoDesc: '제휴 게임(GameMonetize 등)을 위한 데모 슬롯입니다. index.html의 GAMES_DATA에서 url을 실제 게임 URL로 변경하세요.',
+        home: '홈',
+        originals: '오리지널',
+        playNow: '지금 플레이',
+        catAll: '전체',
+        catOriginals: '오리지널',
+        cat3DMerge: '3D & 머지',
+        catAction: '액션',
+        catRacing: '레이싱',
+        catFavorites: '즐겨찾기'
+      },
+      zh: {
+        tagline: '即刻畅玩 • 无限畅享',
+        searchPlaceholder: '搜索游戏...',
+        favBtn: '收藏',
+        favorite: '收藏',
+        favorited: '已收藏',
+        shareX: '分享',
+        theaterOn: '剧院模式',
+        theaterOff: '默认视图',
+        fullscreen: '全屏',
+        close: '关闭',
+        openNewTab: '新标签页打开 ↗',
+        adSlotTop: '赞助广告位（请在代码注释处粘贴广告代码）',
+        adSlotSide: '侧边广告位（支持矩形与摩天大楼广告）',
+        gamesFound: '款游戏',
+        noGamesTitle: '未找到游戏',
+        noGamesDesc: '请尝试更换搜索关键词或分类。',
+        showAll: '显示全部游戏',
+        backToArcade: '返回街机大厅',
+        demoDesc: '这是用于接入合作游戏（如 GameMonetize）的演示位。请修改 index.html 中 GAMES_DATA 的 url 以直接游玩。',
+        home: '首页',
+        originals: '原创',
+        playNow: '立即开始',
+        catAll: '全部',
+        catOriginals: '原创',
+        cat3DMerge: '3D与合成',
+        catAction: '动作',
+        catRacing: '竞速',
+        catFavorites: '收藏'
+      }
+    };
+
+    const CATEGORY_META = [
+      { key: 'All', i18nKey: 'catAll', icon: '✨' },
+      { key: 'Originals', i18nKey: 'catOriginals', icon: '👑' },
+      { key: '3D & Merge', i18nKey: 'cat3DMerge', icon: '🧊' },
+      { key: 'Action', i18nKey: 'catAction', icon: '⚡' },
+      { key: 'Racing', i18nKey: 'catRacing', icon: '🏎️' },
+      { key: 'Favorites', i18nKey: 'catFavorites', icon: '❤' }
+    ];
+
+    /* ================= State ================= */
+    const SUPPORTED_LANGS = ['en', 'ja', 'ko', 'zh'];
+    const savedLang = localStorage.getItem('ua_lang');
+    let currentLang = SUPPORTED_LANGS.includes(savedLang) ? savedLang : 'en';
+    let currentCategory = 'All';
+    let searchQuery = '';
+    let currentGameId = null;
+    let theaterMode = false;
+    let favorites = JSON.parse(localStorage.getItem('ua_favorites') || '[]');
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const searchInput = document.getElementById('search-input');
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value.trim().toLowerCase();
+        document.getElementById('clear-search').classList.toggle('hidden', !searchQuery);
+        renderGrid();
+      });
+
+      document.getElementById('lang-select').value = currentLang;
+      applyLanguage();
+      renderCategories();
+      renderGrid();
+      updateFavBadge();
+    });
+
+    function setLanguage(lang) {
+      if (!SUPPORTED_LANGS.includes(lang)) return;
+      currentLang = lang;
+      localStorage.setItem('ua_lang', lang);
+      document.getElementById('lang-select').value = lang;
+      applyLanguage();
+      renderCategories();
+      renderGrid();
+      if (currentGameId) {
+        const game = GAMES_DATA.find(g => g.id === currentGameId);
+        if (game) {
+          document.getElementById('player-description').textContent = game.description[currentLang] || game.description.en;
+          updatePlayerFavButton();
+        }
+      }
+    }
+
+    function applyLanguage() {
+      const dict = I18N[currentLang] || I18N.en;
+      document.documentElement.lang = currentLang;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (dict[key]) el.placeholder = dict[key];
+      });
+    }
+
+    function renderCategories() {
+      const bar = document.getElementById('category-bar');
+      bar.innerHTML = '';
+      const dict = I18N[currentLang] || I18N.en;
+
+      CATEGORY_META.forEach(cat => {
+        const isActive = currentCategory === cat.key;
+        const btn = document.createElement('button');
+        btn.onclick = () => setCategory(cat.key);
+
+        btn.className = isActive
+          ? 'shrink-0 px-4 py-1.5 rounded-full text-xs font-extrabold bg-gradient-to-r from-arcade-cyan to-blue-500 text-black shadow-neon-cyan transition'
+          : 'shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold bg-[#131833] text-slate-300 border border-white/10 hover:border-arcade-cyan/50 hover:text-white transition';
+
+        btn.textContent = `${cat.icon} ${dict[cat.i18nKey]}`;
+        bar.appendChild(btn);
+      });
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      renderCategories();
+      renderGrid();
+    }
+
+    function clearSearch() {
+      searchQuery = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search').classList.add('hidden');
+      renderGrid();
+    }
+
+    function resetHome() {
+      clearSearch();
+      setCategory('All');
+      closePlayer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('games-grid');
+      const empty = document.getElementById('empty-state');
+      grid.innerHTML = '';
+      const dict = I18N[currentLang] || I18N.en;
+
+      const filtered = GAMES_DATA.filter(game => {
+        if (currentCategory === 'Originals' && !game.isOriginal) return false;
+        if (currentCategory === 'Favorites' && !favorites.includes(game.id)) return false;
+        if (!['All', 'Originals', 'Favorites'].includes(currentCategory) && game.category !== currentCategory) return false;
+        if (searchQuery) {
+          const allDesc = Object.values(game.description).join(' ');
+          const hay = `${game.title} ${game.category} ${allDesc}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('game-count').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      filtered.forEach(game => {
+        const isFav = favorites.includes(game.id);
+        const isFeatured = game.featured;
+
+        const accentBorder =
+          game.accent === 'gold' ? 'hover:border-arcade-gold hover:shadow-neon-gold' :
+          game.accent === 'magenta' ? 'hover:border-arcade-magenta hover:shadow-neon-magenta' :
+          'hover:border-arcade-cyan hover:shadow-neon-cyan';
+
+        const card = document.createElement('div');
+        card.className = [
+          'game-card group relative rounded-2xl overflow-hidden cursor-pointer border border-white/10 select-none',
+          accentBorder,
+          isFeatured ? 'col-span-2 row-span-2' : 'col-span-1 row-span-1'
+        ].join(' ');
+        card.style.background = game.gradient;
+        card.onclick = () => openGame(game.id);
+
+        card.innerHTML = `
+          <svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" viewBox="0 0 200 200" preserveAspectRatio="none">
+            <defs>
+              <pattern id="grid-${game.id}" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="white" stroke-width="0.6"/>
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#grid-${game.id})" />
+            <circle cx="170" cy="30" r="45" fill="white" fill-opacity="0.15"/>
+          </svg>
+
+          <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5 z-10">
+            ${game.isOriginal ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-black tracking-wider bg-arcade-gold text-black shadow">ORIGINAL</span>` : ''}
+            ${game.isDemo ? `<span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-black/50 text-white/80 backdrop-blur-sm">DEMO</span>` : ''}
+          </div>
+
+          <button
+            onclick="event.stopPropagation(); toggleFavorite('${game.id}')"
+            title="${dict.favorite}"
+            class="absolute top-2 right-2 z-20 w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center text-sm transition active:scale-90"
+          >
+            ${isFav ? '❤️' : '🤍'}
+          </button>
+
+          <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span class="${isFeatured ? 'text-7xl sm:text-8xl float-emoji' : 'text-5xl group-hover:scale-110 transition duration-300'} drop-shadow-[0_10px_20px_rgba(0,0,0,0.45)]">
+              ${game.emoji}
+            </span>
+          </div>
+
+          <div class="absolute inset-x-0 bottom-0 p-3 sm:p-4 bg-gradient-to-t from-black/90 via-black/55 to-transparent flex items-end justify-between gap-2">
+            <div class="min-w-0">
+              <div class="${isFeatured ? 'text-base sm:text-xl font-black' : 'text-xs sm:text-sm font-extrabold'} text-white truncate leading-tight drop-shadow">
+                ${game.title}
+              </div>
+              <div class="${isFeatured ? 'text-xs' : 'text-[10px]'} text-arcade-cyan font-semibold mt-0.5">
+                ${game.category}
+              </div>
+            </div>
+            ${isFeatured ? `
+              <span class="hidden sm:inline-flex shrink-0 px-3 py-1 rounded-full bg-arcade-cyan text-black text-xs font-black tracking-wide group-hover:scale-105 transition">
+                ${dict.playNow}
+              </span>
+            ` : ''}
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    function openGame(id) {
+      const game = GAMES_DATA.find(g => g.id === id);
+      if (!game) return;
+      currentGameId = id;
+
+      const section = document.getElementById('player-section');
+      const iframe = document.getElementById('game-iframe');
+      const demoOverlay = document.getElementById('demo-overlay');
+
+      document.getElementById('player-title').textContent = game.title;
+      document.getElementById('player-category').textContent = game.category;
+      document.getElementById('player-description').textContent = game.description[currentLang] || game.description.en;
+      document.getElementById('player-badge').classList.toggle('hidden', !game.isOriginal);
+
+      const openNew = document.getElementById('player-open-new');
+      if (game.isDemo || !game.url) {
+        iframe.src = 'about:blank';
+        document.getElementById('demo-emoji').textContent = game.emoji;
+        document.getElementById('demo-title').textContent = game.title;
+        demoOverlay.classList.remove('hidden');
+        openNew.classList.add('hidden');
+      } else {
+        demoOverlay.classList.add('hidden');
+        iframe.src = game.url;
+        openNew.href = game.url;
+        openNew.classList.remove('hidden');
+      }
+
+      updatePlayerFavButton();
+      section.classList.remove('hidden');
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function closePlayer() {
+      document.getElementById('game-iframe').src = 'about:blank';
+      document.getElementById('player-section').classList.add('hidden');
+      currentGameId = null;
+    }
+
+    function toggleTheaterMode() {
+      theaterMode = !theaterMode;
+      const mainCol = document.getElementById('player-main-col');
+      const sidebar = document.getElementById('player-sidebar');
+      const label = document.getElementById('theater-label');
+      const dict = I18N[currentLang] || I18N.en;
+
+      if (theaterMode) {
+        mainCol.classList.replace('xl:col-span-9', 'xl:col-span-12');
+        sidebar.classList.add('hidden');
+        label.textContent = dict.theaterOff;
+      } else {
+        mainCol.classList.replace('xl:col-span-12', 'xl:col-span-9');
+        sidebar.classList.remove('hidden');
+        label.textContent = dict.theaterOn;
+      }
+    }
+
+    function toggleFullscreen() {
+      const wrapper = document.getElementById('player-wrapper');
+      if (!document.fullscreenElement) {
+        wrapper.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    function toggleFavorite(id) {
+      if (favorites.includes(id)) {
+        favorites = favorites.filter(item => item !== id);
+      } else {
+        favorites.push(id);
+      }
+      localStorage.setItem('ua_favorites', JSON.stringify(favorites));
+      updateFavBadge();
+      updatePlayerFavButton();
+      renderGrid();
+    }
+
+    function toggleCurrentFavorite() {
+      if (currentGameId) toggleFavorite(currentGameId);
+    }
+
+    function updateFavBadge() {
+      document.getElementById('fav-count-badge').textContent = favorites.length;
+    }
+
+    function updatePlayerFavButton() {
+      if (!currentGameId) return;
+      const isFav = favorites.includes(currentGameId);
+      const dict = I18N[currentLang] || I18N.en;
+      document.getElementById('player-fav-icon').textContent = isFav ? '❤️' : '🤍';
+      const label = document.querySelector('#player-fav-btn [data-i18n]');
+      if (label) label.textContent = isFav ? dict.favorited : dict.favorite;
+    }
+
+    function shareOnX() {
+      const game = GAMES_DATA.find(g => g.id === currentGameId);
+      if (!game) return;
+      const shareMessages = {
+        en: `Playing "${game.title}" on UNLIMITED ARCADE! 🎮✨`,
+        ja: `UNLIMITED ARCADE で「${game.title}」をプレイ中！🎮✨`,
+        ko: `UNLIMITED ARCADE에서 "${game.title}" 플레이 중! 🎮✨`,
+        zh: `正在 UNLIMITED ARCADE 游玩《${game.title}》！🎮✨`
+      };
+      const text = shareMessages[currentLang] || shareMessages.en;
+      const shareUrl = game.url && !game.isDemo ? game.url : window.location.href;
+      const xUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`;
+      window.open(xUrl, '_blank', 'noopener,noreferrer,width=600,height=420');
+    }
+  </script>
+</body>
+</html>
